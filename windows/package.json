@@ -13,7 +13,7 @@
   "build": {
     "appId": "com.primadraw.plusv2",
     "productName": "Prima Draw Plus V2",
-    "files": ["main.js", "icon.png", "web/**/*"],
+    "files": ["main.js", "preload.js", "icon.png", "web/**/*"],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
       "icon": "icon.png"

@@ -1,5 +1,6 @@
 // Prima Draw Plus V2 for Windows: the same drawing app as the web version, in its own window.
-const { app, BrowserWindow, protocol, net, shell, session } = require('electron');
+const { app, BrowserWindow, protocol, net, shell, session, ipcMain, dialog } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -21,7 +22,7 @@ function createWindow() {
     backgroundColor: '#3a3a3a', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'icon.png'),
     title: 'Prima Draw Plus V2',
-    webPreferences: { backgroundThrottling: false, spellcheck: false }
+    webPreferences: { backgroundThrottling: false, spellcheck: false, preload: path.join(__dirname, 'preload.js') }
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL('app://prima/index.html');
@@ -50,6 +51,14 @@ else {
     // saving a picture or video asks where to put it
     session.defaultSession.on('will-download', (e, item) => { item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('pictures'), item.getFilename()) }); });
     session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(true));
+    // saving a picture or a timelapse: the normal Windows Save dialog, then straight to the file
+    ipcMain.handle('pd-save', async (e, name, data) => {
+      const win = BrowserWindow.fromWebContents(e.sender), vid = /\.(mp4|webm)$/i.test(name || '');
+      const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath(vid ? 'videos' : 'pictures'), name || 'drawing') });
+      if (r.canceled || !r.filePath) return '';
+      await fs.promises.writeFile(r.filePath, Buffer.from(data));
+      return r.filePath;
+    });
     createWindow();
   });
   app.on('window-all-closed', () => app.quit());

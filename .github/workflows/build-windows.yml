@@ -1,0 +1,62 @@
+# Builds the Prima Draw Plus V2 Windows app (.exe) every time you upload changes.
+# The finished installer appears on the repository's Releases page under "Windows app".
+name: Build Windows app
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Put the Windows app together
+        shell: bash
+        run: |
+          set -e
+          mkdir -p windows/web
+          cp index.html manifest.webmanifest windows/web/   # no sw.js: the app updates by installing the new .exe
+          cp icon-192.png icon-512.png icon-maskable-512.png favicon-48.png apple-touch-icon.png windows/web/ 2>/dev/null || true
+          cp icon-512.png windows/icon.png
+          cd windows
+          npm version "2.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+
+      - name: Build the .exe
+        working-directory: windows
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrimaDrawPlusV2-windows
+          path: |
+            windows/dist/PrimaDrawPlusV2-Setup.exe
+            windows/dist/PrimaDrawPlusV2-Portable.exe
+
+      - name: Put the .exe on the Releases page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows --yes --cleanup-tag || true
+          gh release create windows windows/dist/PrimaDrawPlusV2-Setup.exe windows/dist/PrimaDrawPlusV2-Portable.exe \
+            --target "${{ github.sha }}" \
+            --title "Prima Draw Plus V2 for Windows (build ${{ github.run_number }})" \
+            --notes "Download PrimaDrawPlusV2-Setup.exe on your laptop and open it to install or update. PrimaDrawPlusV2-Portable.exe runs without installing. If Windows says it protected your PC, click More info, then Run anyway."

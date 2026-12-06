@@ -1,0 +1,31 @@
+{
+  "name": "prima-draw-plus-v2",
+  "productName": "Prima Draw Plus V2",
+  "version": "2.0.0",
+  "description": "Prima Draw Plus V2",
+  "main": "main.js",
+  "author": "Prima Draw",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.primadraw.plusv2",
+    "productName": "Prima Draw Plus V2",
+    "files": ["main.js", "icon.png", "web/**/*"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Prima Draw Plus V2",
+      "artifactName": "PrimaDrawPlusV2-Setup.exe"
+    },
+    "portable": { "artifactName": "PrimaDrawPlusV2-Portable.exe" }
+  }
+}

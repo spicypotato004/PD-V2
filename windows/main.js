@@ -1,6 +1,7 @@
 // Prima Draw Plus V2 for Windows: the same drawing app as the web version, in its own window.
 const { app, BrowserWindow, protocol, net, shell, session, ipcMain, dialog } = require('electron');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -51,6 +52,7 @@ else {
     // saving a picture or video asks where to put it
     session.defaultSession.on('will-download', (e, item) => { item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('pictures'), item.getFilename()) }); });
     session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(true));
+    ipcMain.on('pd-mem', e => { e.returnValue = os.totalmem(); });
     // saving a picture or a timelapse: the normal Windows Save dialog, then straight to the file
     ipcMain.handle('pd-save', async (e, name, data) => {
       const win = BrowserWindow.fromWebContents(e.sender), vid = /\.(mp4|webm)$/i.test(name || '');
